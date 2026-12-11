@@ -1,0 +1,5 @@
+{
+  "base.url": "http://localhost:8765",
+  "timeout.explicite": "10",
+  "timeout.page": "30"
+}

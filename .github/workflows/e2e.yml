@@ -1,0 +1,115 @@
+# ---------------------------------------------------------------------------
+# Pipeline E2E Selenium - GitHub Actions
+#
+#  - l'application testée (ShopLab) est démarrée en arrière-plan dans chaque job
+#  - matrice Chrome / Firefox : 2 jobs en parallèle, un par navigateur
+#  - navigateurs déjà installés sur les runners ubuntu-latest (Selenium Manager
+#    trouve ou télécharge le bon driver tout seul)
+#  - variabilisation : -Dbrowser / -Dheadless / -Dsuite passés à Maven
+#  - rapports TestNG + captures d'écran publiés en artefacts, même en cas d'échec
+#  - lancement manuel avec choix du navigateur et de la suite (onglet Actions)
+# ---------------------------------------------------------------------------
+name: Tests E2E
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      navigateur:
+        description: "Navigateur(s)"
+        type: choice
+        options: [tous, chrome, firefox]
+        default: tous
+      suite:
+        description: "Suite TestNG (fichier suites/<suite>.xml)"
+        type: choice
+        options: [ci, smoke]
+        default: ci
+  schedule:
+    # Du lundi au vendredi à 5h30 UTC (6h30 à Paris en hiver)
+    - cron: "30 5 * * 1-5"
+
+# Un nouveau push sur la même branche annule l'exécution précédente
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: E2E ${{ matrix.browser }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    strategy:
+      fail-fast: false # un échec sur Firefox ne doit pas annuler Chrome
+      matrix:
+        browser: ${{ fromJSON(inputs.navigateur && inputs.navigateur != 'tous' && format('["{0}"]', inputs.navigateur) || '["chrome","firefox"]') }}
+
+    env:
+      SUITE: ${{ inputs.suite || 'ci' }}
+
+    # Les commandes « run » s'exécutent dans le projet de tests
+    defaults:
+      run:
+        working-directory: tests-selenium
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v6
+
+      - name: Installer Java 21 (avec cache Maven)
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Démarrer ShopLab, l'application testée
+        working-directory: application-shoplab
+        run: |
+          nohup java -jar shoplab.jar > "$GITHUB_WORKSPACE/shoplab.log" 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:8765/login.html > /dev/null; then echo "ShopLab est prête"; exit 0; fi
+            sleep 1
+          done
+          echo "ShopLab n'a pas démarré :"; cat "$GITHUB_WORKSPACE/shoplab.log"; exit 1
+
+      - name: Versions des navigateurs du runner
+        run: |
+          google-chrome --version
+          firefox --version
+
+      - name: Tests E2E - ${{ matrix.browser }} - suite ${{ env.SUITE }}
+        run: mvn -B -ntp test -Dsuite="$SUITE" -Dbrowser=${{ matrix.browser }} -Dheadless=true
+
+      - name: Résumé dans l'onglet Summary
+        if: always()
+        run: |
+          fichier=target/surefire-reports/testng-results.xml
+          if [ ! -f "$fichier" ]; then echo "Aucun résultat TestNG trouvé" >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          entete=$(grep -m1 -o '<testng-results[^>]*>' "$fichier")
+          valeur() { echo "$entete" | sed -n "s/.* $1=\"\([0-9]*\)\".*/\1/p"; }
+          {
+            echo "### Tests E2E - ${{ matrix.browser }} (suite $SUITE)"
+            echo ""
+            echo "| Total | Réussis | Échecs | Ignorés |"
+            echo "|------:|--------:|-------:|--------:|"
+            echo "| $(valeur total) | $(valeur passed) | $(valeur failed) | $(valeur skipped) |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publier rapports et captures d'écran
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: rapports-${{ matrix.browser }}
+          path: |
+            tests-selenium/target/surefire-reports/
+            tests-selenium/target/captures/
+            shoplab.log
+          retention-days: 7
+          if-no-files-found: ignore

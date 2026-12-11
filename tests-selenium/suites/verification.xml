@@ -1,0 +1,14 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!--
+  Vérification des postes, à lancer en tout début de formation,
+  APRÈS avoir démarré ShopLab (dossier application-shoplab) :
+    mvn test -Dsuite=verification
+  Ouvre Chrome puis Firefox sur ShopLab. Deux tests verts = poste prêt.
+-->
+<suite name="Verification du poste" verbose="1">
+    <test name="Navigateurs">
+        <classes>
+            <class name="fr.formation.selenium.app.VerificationPosteTest"/>
+        </classes>
+    </test>
+</suite>

@@ -1,0 +1,40 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!--
+  Suite complète de la formation : les 5 cas, dans l'ordre de la journée.
+  Lancement : mvn test        (équivalent à mvn test -Dsuite=testng)
+
+  Attention : les étapes 1 à 3 créent un ChromeDriver « en dur », avec fenêtre.
+  En CI on utilise suites/ci.xml (étapes 4 et 5, basées sur la DriverFactory).
+-->
+<suite name="Formation Selenium - les 5 cas" verbose="1">
+    <listeners>
+        <listener class-name="fr.formation.selenium.core.JournalListener"/>
+        <listener class-name="fr.formation.selenium.core.ExtentTestListener"/>
+    </listeners>
+
+    <test name="Cas 1 - Connexion">
+        <classes>
+            <class name="fr.formation.selenium.etape1.ConnexionTest"/>
+        </classes>
+    </test>
+    <test name="Cas 2 - Catalogue asynchrone">
+        <classes>
+            <class name="fr.formation.selenium.etape2.CatalogueAttentesTest"/>
+        </classes>
+    </test>
+    <test name="Cas 3 - Panier (Page Object Model)">
+        <classes>
+            <class name="fr.formation.selenium.etape3.PanierTest"/>
+        </classes>
+    </test>
+    <test name="Cas 4 - Parcours d'achat (DriverFactory)">
+        <classes>
+            <class name="fr.formation.selenium.etape4.ParcoursAchatTest"/>
+        </classes>
+    </test>
+    <test name="Cas 5 - Cas critiques">
+        <classes>
+            <class name="fr.formation.selenium.etape5.CasCritiquesTest"/>
+        </classes>
+    </test>
+</suite>

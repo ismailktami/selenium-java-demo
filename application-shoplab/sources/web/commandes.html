@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ShopLab - Mes commandes</title>
+  <link rel="icon" href="assets/favicon.svg">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="commandes">
+<main class="container">
+  <h1>Mes commandes</h1>
+  <p class="subtitle">Le statut est mis à jour automatiquement toutes les secondes.</p>
+
+  <section id="orders" data-state="loading">
+    <div id="orders-loader" class="card empty-state" role="status">
+      <div class="spinner" style="margin: 0 auto 1rem"></div>
+      Chargement de vos commandes…
+    </div>
+    <p id="orders-empty" class="card empty-state" hidden>Vous n'avez pas encore passé de commande.</p>
+    <table id="orders-table" class="orders" hidden>
+      <thead>
+        <tr><th>Commande</th><th>Date</th><th>Articles</th><th>Total</th><th>Statut</th></tr>
+      </thead>
+      <tbody id="orders-list"></tbody>
+    </table>
+    <p id="orders-updated" class="orders-meta"></p>
+  </section>
+</main>
+<script src="assets/app.js"></script>
+</body>
+</html>

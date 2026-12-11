@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ShopLab - Connexion</title>
+  <link rel="icon" href="assets/favicon.svg">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="login">
+<main class="container">
+  <div class="login-page">
+    <section class="card">
+      <div class="hero-logo">Shop<span>Lab</span></div>
+      <p class="subtitle">La boutique où chaque bouton mérite son test.</p>
+
+      <form id="login-form" novalidate>
+        <div class="field">
+          <label for="username">Identifiant</label>
+          <input id="username" name="username" type="text" autocomplete="username" data-testid="username">
+        </div>
+        <div class="field">
+          <label for="password">Mot de passe</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" data-testid="password">
+        </div>
+        <button id="login-button" type="submit" data-testid="login-button">Se connecter</button>
+        <div id="login-error" class="alert error" role="alert" hidden></div>
+      </form>
+      <div id="login-info" class="alert info" role="status" hidden></div>
+    </section>
+
+    <aside class="card credentials">
+      <h2>Comptes de démonstration</h2>
+      <table>
+        <tr><td><code>alice</code></td><td>Utilisatrice standard</td></tr>
+        <tr><td><code>bob.lent</code></td><td>Tout est 3 × plus lent</td></tr>
+        <tr><td><code>charlie.bloque</code></td><td>Compte verrouillé</td></tr>
+      </table>
+      <p>Mot de passe commun : <code>Selenium2026!</code></p>
+      <p class="muted">Astuce formateur : ajoutez <code>?latency=3000</code> à l'URL pour ralentir l'application.</p>
+    </aside>
+  </div>
+</main>
+<script src="assets/app.js"></script>
+</body>
+</html>

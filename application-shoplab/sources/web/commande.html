@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ShopLab - Paiement</title>
+  <link rel="icon" href="assets/favicon.svg">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="commande">
+<main class="container">
+  <h1>Paiement</h1>
+  <p class="subtitle">Dernière étape avant de recevoir votre commande.</p>
+
+  <div class="two-columns">
+    <form id="checkout-form" class="card" novalidate>
+      <div id="form-errors" class="alert error" role="alert" hidden></div>
+      <div id="payment-error" class="alert error" role="alert" hidden></div>
+
+      <fieldset>
+        <legend>Livraison</legend>
+        <div class="form-grid">
+          <div>
+            <label for="firstname">Prénom</label>
+            <input id="firstname" name="firstname" autocomplete="given-name">
+            <p id="error-firstname" class="field-error" data-for="firstname" hidden></p>
+          </div>
+          <div>
+            <label for="lastname">Nom</label>
+            <input id="lastname" name="lastname" autocomplete="family-name">
+            <p id="error-lastname" class="field-error" data-for="lastname" hidden></p>
+          </div>
+          <div class="full">
+            <label for="email">E-mail</label>
+            <input id="email" name="email" type="email" autocomplete="email">
+            <p id="error-email" class="field-error" data-for="email" hidden></p>
+          </div>
+          <div class="full">
+            <label for="address">Adresse</label>
+            <input id="address" name="address" autocomplete="street-address">
+            <p id="error-address" class="field-error" data-for="address" hidden></p>
+          </div>
+          <div>
+            <label for="zip">Code postal</label>
+            <input id="zip" name="zip" inputmode="numeric" autocomplete="postal-code">
+            <p id="error-zip" class="field-error" data-for="zip" hidden></p>
+          </div>
+          <div>
+            <label for="city">Ville</label>
+            <input id="city" name="city" autocomplete="address-level2">
+            <p id="error-city" class="field-error" data-for="city" hidden></p>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Carte bancaire</legend>
+        <div class="form-grid">
+          <div class="full">
+            <label for="card-number">Numéro de carte</label>
+            <input id="card-number" name="card-number" inputmode="numeric" placeholder="4242 4242 4242 4242" autocomplete="off">
+            <p id="error-card-number" class="field-error" data-for="card-number" hidden></p>
+          </div>
+          <div>
+            <label for="card-expiry">Expiration (MM/AA)</label>
+            <input id="card-expiry" name="card-expiry" placeholder="12/30" autocomplete="off">
+            <p id="error-card-expiry" class="field-error" data-for="card-expiry" hidden></p>
+          </div>
+          <div>
+            <label for="card-cvc">Cryptogramme</label>
+            <input id="card-cvc" name="card-cvc" inputmode="numeric" placeholder="123" autocomplete="off">
+            <p id="error-card-cvc" class="field-error" data-for="card-cvc" hidden></p>
+          </div>
+        </div>
+        <div class="test-cards">
+          Cartes de test : <strong>4242 4242 4242 4242</strong> (acceptée) ·
+          <strong>4000 0000 0000 0002</strong> (refusée par la banque)
+        </div>
+      </fieldset>
+
+      <button id="pay-button" type="submit">Payer</button>
+    </form>
+
+    <aside class="card">
+      <h2>Votre commande</h2>
+      <ul id="order-lines" class="order-lines"></ul>
+      <dl class="summary">
+        <div id="checkout-discount-row" hidden><dt>Remise</dt><dd id="checkout-discount" data-cents="0"></dd></div>
+        <div><dt>Livraison</dt><dd id="checkout-shipping" data-cents="0"></dd></div>
+        <div class="total"><dt>Total</dt><dd id="checkout-total" data-cents="0"></dd></div>
+      </dl>
+    </aside>
+  </div>
+</main>
+
+<div id="payment-processing" class="overlay" role="dialog" aria-modal="true" aria-label="Paiement en cours" hidden>
+  <div class="card">
+    <div class="spinner"></div>
+    <strong>Paiement en cours…</strong>
+    <p class="muted">Merci de ne pas fermer cette page.</p>
+  </div>
+</div>
+<div id="toast-container" aria-live="polite"></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!--
+  Tests « smoke » : le minimum vital, à lancer à chaque commit (quelques dizaines de secondes).
+  Sélection par GROUPE TestNG : @Test(groups = "smoke").
+
+    mvn test -Dsuite=smoke -Dheadless=true
+-->
+<suite name="E2E - Smoke" parallel="methods" thread-count="3" verbose="1">
+    <listeners>
+        <listener class-name="fr.formation.selenium.core.JournalListener"/>
+        <listener class-name="fr.formation.selenium.core.ExtentTestListener"/>
+    </listeners>
+
+    <test name="Smoke">
+        <groups>
+            <run>
+                <include name="smoke"/>
+            </run>
+        </groups>
+        <classes>
+            <class name="fr.formation.selenium.etape4.ParcoursAchatTest"/>
+            <class name="fr.formation.selenium.etape5.CasCritiquesTest"/>
+        </classes>
+    </test>
+</suite>

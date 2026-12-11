@@ -1,0 +1,106 @@
+# ---------------------------------------------------------------------------
+# Pipeline E2E Selenium - exécution dans une image Docker (Maven + JDK 21 +
+# Chrome + Firefox headless), au lieu des navigateurs déjà installés sur le
+# runner (voir e2e.yml pour cette approche-là).
+#
+#  - l'image est construite une fois par le job, puis réutilisée pour chaque
+#    navigateur de la matrice ;
+#  - variabilisation : navigateur (-Dbrowser) ET environnement (-Denv, qui
+#    charge tests-selenium/src/test/resources/env/<env>.json, ex. base.url) ;
+#  - ShopLab (l'application testée) est démarrée sur le runner, hors conteneur,
+#    et le conteneur y accède via --network host.
+# ---------------------------------------------------------------------------
+name: Tests E2E (Docker)
+
+on:
+  workflow_dispatch:
+    inputs:
+      navigateur:
+        description: "Navigateur(s)"
+        type: choice
+        options: [tous, chrome, firefox]
+        default: tous
+      environnement:
+        description: "Environnement (fichier env/<nom>.json)"
+        type: choice
+        options: [local, qa, prod]
+        default: local
+      suite:
+        description: "Suite TestNG (fichier suites/<suite>.xml)"
+        type: choice
+        options: [ci, smoke, testng]
+        default: ci
+
+concurrency:
+  group: e2e-docker-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e-docker:
+    name: E2E Docker ${{ matrix.browser }} (${{ inputs.environnement }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: ${{ fromJSON(inputs.navigateur != 'tous' && format('["{0}"]', inputs.navigateur) || '["chrome","firefox"]') }}
+
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v6
+
+      - name: Démarrer ShopLab, l'application testée
+        working-directory: application-shoplab
+        run: |
+          nohup java -jar shoplab.jar > "$GITHUB_WORKSPACE/shoplab.log" 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:8765/login.html > /dev/null; then echo "ShopLab est prête"; exit 0; fi
+            sleep 1
+          done
+          echo "ShopLab n'a pas démarré :"; cat "$GITHUB_WORKSPACE/shoplab.log"; exit 1
+
+      - name: Construire l'image Docker des tests
+        run: docker build -t selenium-e2e-tests -f tests-selenium/Dockerfile tests-selenium
+
+      - name: Tests E2E - ${{ matrix.browser }} - env ${{ inputs.environnement }} - suite ${{ inputs.suite }}
+        run: |
+          mkdir -p "$PWD/tests-selenium/target"
+          docker run --rm --network host \
+            -v "$PWD/tests-selenium/target:/workspace/target" \
+            selenium-e2e-tests \
+            -Dsuite="${{ inputs.suite }}" \
+            -Dbrowser="${{ matrix.browser }}" \
+            -Dheadless=true \
+            -Denv="${{ inputs.environnement }}"
+
+      - name: Résumé dans l'onglet Summary
+        if: always()
+        run: |
+          fichier=tests-selenium/target/surefire-reports/testng-results.xml
+          if [ ! -f "$fichier" ]; then echo "Aucun résultat TestNG trouvé" >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          entete=$(grep -m1 -o '<testng-results[^>]*>' "$fichier")
+          valeur() { echo "$entete" | sed -n "s/.* $1=\"\([0-9]*\)\".*/\1/p"; }
+          {
+            echo "### Tests E2E Docker - ${{ matrix.browser }} (env ${{ inputs.environnement }}, suite ${{ inputs.suite }})"
+            echo ""
+            echo "| Total | Réussis | Échecs | Ignorés |"
+            echo "|------:|--------:|-------:|--------:|"
+            echo "| $(valeur total) | $(valeur passed) | $(valeur failed) | $(valeur skipped) |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publier rapports et captures d'écran
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: rapports-docker-${{ matrix.browser }}
+          path: |
+            tests-selenium/target/surefire-reports/
+            tests-selenium/target/extent-reports/
+            tests-selenium/target/captures/
+            shoplab.log
+          retention-days: 7
+          if-no-files-found: ignore

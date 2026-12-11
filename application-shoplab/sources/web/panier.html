@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ShopLab - Panier</title>
+  <link rel="icon" href="assets/favicon.svg">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-page="panier">
+<main class="container">
+  <h1>Mon panier</h1>
+  <p class="subtitle">Livraison offerte dès 50,00 € d'achat.</p>
+
+  <section id="cart-empty" class="card empty-state" hidden>
+    <p>Votre panier est vide.</p>
+    <a class="button" href="catalogue.html">Retour au catalogue</a>
+  </section>
+
+  <div id="cart-content" class="two-columns" hidden>
+    <ul id="cart-items" class="cart-list" data-state="ready"></ul>
+
+    <aside class="card">
+      <h2>Récapitulatif</h2>
+      <dl class="summary">
+        <div><dt>Sous-total</dt><dd id="cart-subtotal" data-cents="0"></dd></div>
+        <div id="cart-discount-row" hidden><dt>Remise</dt><dd id="cart-discount" data-cents="0"></dd></div>
+        <div><dt>Livraison</dt><dd id="cart-shipping" data-cents="0"></dd></div>
+        <div class="total"><dt>Total</dt><dd id="cart-total" data-cents="0"></dd></div>
+      </dl>
+      <p id="shipping-hint" class="shipping-hint" hidden></p>
+
+      <div class="promo">
+        <input id="promo-code" type="text" placeholder="Code promo" aria-label="Code promo" autocomplete="off">
+        <button id="apply-promo" type="button" class="secondary">Appliquer</button>
+      </div>
+      <p id="promo-message" class="promo-message" data-status="" hidden></p>
+
+      <div class="summary-actions">
+        <button id="checkout-button" type="button">Passer la commande</button>
+        <button id="clear-cart" type="button" class="danger">Vider le panier</button>
+      </div>
+    </aside>
+  </div>
+</main>
+<div id="toast-container" aria-live="polite"></div>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+# ---------------------------------------------------------------------------
+# Pipeline E2E Selenium - GitLab CI
+#
+#  - stage build : compilation rapide (échoue tôt si le code ne compile pas)
+#  - stage e2e   : un job par navigateur, exécutés en parallèle ; chaque job démarre
+#                  d'abord ShopLab (l'application testée) en arrière-plan
+#  - variabilisation : SUITE et NAVIGATEURS modifiables dans « Exécuter le pipeline »
+#  - rapports JUnit intégrés à l'onglet « Tests » de GitLab + captures d'écran en artefacts
+#
+# Deux façons d'obtenir un navigateur dans un job Docker :
+#  - Chrome  : une image qui contient déjà JDK + Maven + Chrome (markhobson/maven-chrome)
+#  - Firefox : une image Maven Debian, dans laquelle on installe Firefox ESR au début du job
+# ---------------------------------------------------------------------------
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "schedule"   # Build > Pipeline schedules
+    - if: $CI_PIPELINE_SOURCE == "web"        # bouton « Exécuter le pipeline »
+
+variables:
+  SUITE:
+    value: "ci"
+    options: ["ci", "smoke"]
+    description: "Suite TestNG à exécuter (fichier suites/<suite>.xml)"
+  NAVIGATEURS:
+    value: "tous"
+    options: ["tous", "chrome", "firefox"]
+    description: "Navigateur(s) à utiliser"
+  MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
+  MAVEN_CLI_OPTS: "-B -ntp"
+
+stages:
+  - build
+  - e2e
+
+# Cache des dépendances Maven, invalidé quand le pom.xml change
+cache:
+  key:
+    files:
+      - tests-selenium/pom.xml
+  paths:
+    - .m2/repository/
+
+compiler:
+  stage: build
+  image: maven:3.9-amazoncorretto-21-debian
+  script:
+    - cd tests-selenium
+    - mvn $MAVEN_CLI_OPTS test-compile
+
+# Modèle commun (job caché, commence par un point) réutilisé avec « extends »
+.e2e:
+  stage: e2e
+  needs: [compiler]
+  timeout: 20 minutes
+  script:
+    # 1. L'application testée, en arrière-plan (les tests l'attendent jusqu'à 15 s)
+    - java -jar application-shoplab/shoplab.jar > shoplab.log 2>&1 &
+    # 2. Les tests
+    - cd tests-selenium
+    - mvn $MAVEN_CLI_OPTS test -Dsuite=$SUITE -Dbrowser=$BROWSER -Dheadless=true
+  artifacts:
+    when: always # surtout en cas d'échec !
+    expire_in: 1 week
+    paths:
+      - tests-selenium/target/surefire-reports/
+      - tests-selenium/target/captures/
+      - shoplab.log
+    reports:
+      junit: tests-selenium/target/surefire-reports/TEST-*.xml
+
+e2e:chrome:
+  extends: .e2e
+  image: markhobson/maven-chrome:jdk-21
+  variables:
+    BROWSER: chrome
+  rules:
+    - if: $NAVIGATEURS == "tous" || $NAVIGATEURS == "chrome"
+
+e2e:firefox:
+  extends: .e2e
+  image: maven:3.9-amazoncorretto-21-debian
+  variables:
+    BROWSER: firefox
+  before_script:
+    - apt-get update -qq
+    - apt-get install -y -qq --no-install-recommends firefox-esr fonts-dejavu-core > /dev/null
+    - ln -sf /usr/bin/firefox-esr /usr/local/bin/firefox # Selenium Manager cherche « firefox »
+    - firefox --version
+  rules:
+    - if: $NAVIGATEURS == "tous" || $NAVIGATEURS == "firefox"

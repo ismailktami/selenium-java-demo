@@ -1,0 +1,11 @@
+target/
+.claude/
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+.DS_Store
+.m2/
+shoplab.log
