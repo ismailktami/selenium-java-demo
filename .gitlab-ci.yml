@@ -1,11 +1,14 @@
 # ---------------------------------------------------------------------------
 # Pipeline E2E Selenium - GitLab CI
 #
-#  - stage build : compilation rapide (échoue tôt si le code ne compile pas)
-#  - stage e2e   : un job par navigateur, exécutés en parallèle ; chaque job démarre
-#                  d'abord ShopLab (l'application testée) en arrière-plan
-#  - variabilisation : SUITE et NAVIGATEURS modifiables dans « Exécuter le pipeline »
-#  - rapports JUnit intégrés à l'onglet « Tests » de GitLab + captures d'écran en artefacts
+#  - stage build : compilation rapide des deux projets de tests (échoue tôt si le code
+#                  ne compile pas) : tests-selenium (TestNG) et tests-selenium-cucumber (BDD)
+#  - stage e2e   : un job par navigateur et par projet, exécutés en parallèle ; chaque job
+#                  démarre d'abord ShopLab (l'application testée) en arrière-plan
+#  - variabilisation : SUITE / NAVIGATEURS (TestNG) et TAGS (Cucumber) modifiables
+#                       dans « Exécuter le pipeline »
+#  - rapports JUnit intégrés à l'onglet « Tests » de GitLab (TestNG) ou rapport Cucumber
+#    HTML/JSON (Cucumber), captures d'écran en artefacts dans les deux cas
 #
 # Deux façons d'obtenir un navigateur dans un job Docker :
 #  - Chrome  : une image qui contient déjà JDK + Maven + Chrome (markhobson/maven-chrome)
@@ -28,6 +31,9 @@ variables:
     value: "tous"
     options: ["tous", "chrome", "firefox"]
     description: "Navigateur(s) à utiliser"
+  TAGS:
+    value: ""
+    description: "Tags Cucumber à exécuter (ex. @smoke) - vide = tout (jobs e2e-cucumber:*)"
   MAVEN_OPTS: "-Dmaven.repo.local=$CI_PROJECT_DIR/.m2/repository"
   MAVEN_CLI_OPTS: "-B -ntp"
 
@@ -35,11 +41,12 @@ stages:
   - build
   - e2e
 
-# Cache des dépendances Maven, invalidé quand le pom.xml change
+# Cache des dépendances Maven, invalidé quand l'un des pom.xml change
 cache:
   key:
     files:
       - tests-selenium/pom.xml
+      - tests-selenium-cucumber/pom.xml
   paths:
     - .m2/repository/
 
@@ -48,6 +55,13 @@ compiler:
   image: maven:3.9-amazoncorretto-21-debian
   script:
     - cd tests-selenium
+    - mvn $MAVEN_CLI_OPTS test-compile
+
+compiler:cucumber:
+  stage: build
+  image: maven:3.9-amazoncorretto-21-debian
+  script:
+    - cd tests-selenium-cucumber
     - mvn $MAVEN_CLI_OPTS test-compile
 
 # Modèle commun (job caché, commence par un point) réutilisé avec « extends »
@@ -81,6 +95,46 @@ e2e:chrome:
 
 e2e:firefox:
   extends: .e2e
+  image: maven:3.9-amazoncorretto-21-debian
+  variables:
+    BROWSER: firefox
+  before_script:
+    - apt-get update -qq
+    - apt-get install -y -qq --no-install-recommends firefox-esr fonts-dejavu-core > /dev/null
+    - ln -sf /usr/bin/firefox-esr /usr/local/bin/firefox # Selenium Manager cherche « firefox »
+    - firefox --version
+  rules:
+    - if: $NAVIGATEURS == "tous" || $NAVIGATEURS == "firefox"
+
+# Modèle commun pour les tests Cucumber (BDD), équivalents aux jobs .e2e ci-dessus
+.e2e-cucumber:
+  stage: e2e
+  needs: [compiler:cucumber]
+  timeout: 20 minutes
+  script:
+    # 1. L'application testée, en arrière-plan (les tests l'attendent jusqu'à 15 s)
+    - java -jar application-shoplab/shoplab.jar > shoplab.log 2>&1 &
+    # 2. Les tests
+    - cd tests-selenium-cucumber
+    - mvn $MAVEN_CLI_OPTS test -Dbrowser=$BROWSER -Dheadless=true -Dcucumber.filter.tags="$TAGS"
+  artifacts:
+    when: always # surtout en cas d'échec !
+    expire_in: 1 week
+    paths:
+      - tests-selenium-cucumber/target/cucumber-report/
+      - tests-selenium-cucumber/target/captures/
+      - shoplab.log
+
+e2e-cucumber:chrome:
+  extends: .e2e-cucumber
+  image: markhobson/maven-chrome:jdk-21
+  variables:
+    BROWSER: chrome
+  rules:
+    - if: $NAVIGATEURS == "tous" || $NAVIGATEURS == "chrome"
+
+e2e-cucumber:firefox:
+  extends: .e2e-cucumber
   image: maven:3.9-amazoncorretto-21-debian
   variables:
     BROWSER: firefox

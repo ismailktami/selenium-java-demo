@@ -1,0 +1,5 @@
+{
+  "base.url": "https://qa.shoplab.example",
+  "timeout.explicite": "15",
+  "timeout.page": "45"
+}
