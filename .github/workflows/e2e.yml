@@ -110,6 +110,7 @@ jobs:
           path: |
             tests-selenium/target/surefire-reports/
             tests-selenium/target/captures/
+            tests-selenium/target/extent-reports
             shoplab.log
           retention-days: 7
           if-no-files-found: ignore
